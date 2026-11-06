@@ -1,6 +1,7 @@
 package com.autoscalelab.autoscaler.controller;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.autoscalelab.autoscaler.client.SimulatedSwarmClient;
@@ -82,6 +84,12 @@ public class AutoscalerController {
         return scalingService.getLastDecision()
                 .<Object>map(decision -> decision)
                 .orElse(Map.of("message", "Aucune vérification effectuée pour l'instant"));
+    }
+
+    /** Dernières décisions, la plus récente en premier (lecture seule). limit : 1 à 200. */
+    @GetMapping("/scaling/history")
+    public List<ScalingDecision> getHistory(@RequestParam(defaultValue = "50") int limit) {
+        return scalingService.getHistory(Math.clamp(limit, 1, ScalingService.HISTORY_SIZE));
     }
 
     /** Lance un cycle de vérification manuel (respecte seuils, limites et cooldown). */
