@@ -3,6 +3,9 @@ package com.autoscalelab.autoscaler.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -30,9 +33,16 @@ public class ScalingService {
     private final AutoscalerProperties properties;
     private final Clock clock;
 
+    /** Nombre de décisions gardées en mémoire pour l'historique (dashboard). */
+    public static final int HISTORY_SIZE = 200;
+
     /** Moment du dernier changement réussi (null = jamais). */
-    private Instant lastScaleTime;
+    private volatile Instant lastScaleTime;
     private volatile ScalingDecision lastDecision;
+
+    /** Dernières décisions, la plus récente en tête. Verrou propre : la lecture
+     *  ne doit pas attendre la fin d'un cycle (qui peut durer plusieurs secondes). */
+    private final Deque<ScalingDecision> history = new ArrayDeque<>();
 
     public ScalingService(
             CpuMetricsProvider cpuMetrics,
@@ -51,6 +61,7 @@ public class ScalingService {
 
         ScalingDecision decision = evaluate();
         lastDecision = decision;
+        record(decision);
 
         if (decision.error()) {
             log.warn(decision.summary());
@@ -65,8 +76,28 @@ public class ScalingService {
         return Optional.ofNullable(lastDecision);
     }
 
+    /**
+     * Dernières décisions, la plus récente en premier (lecture seule).
+     *
+     * @param limit nombre maximum de décisions renvoyées
+     */
+    public List<ScalingDecision> getHistory(int limit) {
+        synchronized (history) {
+            return history.stream().limit(Math.max(0, limit)).toList();
+        }
+    }
+
+    private void record(ScalingDecision decision) {
+        synchronized (history) {
+            history.addFirst(decision);
+            while (history.size() > HISTORY_SIZE) {
+                history.removeLast();
+            }
+        }
+    }
+
     /** Moment du dernier changement réussi (lecture seule). */
-    public synchronized Optional<Instant> getLastScaleTime() {
+    public Optional<Instant> getLastScaleTime() {
         return Optional.ofNullable(lastScaleTime);
     }
 

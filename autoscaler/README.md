@@ -39,6 +39,7 @@ Par défaut, il fonctionne en **mode simulation** : aucune commande Docker n'est
 | `client` | `SwarmClient` (interface), `SimulatedSwarmClient`, `DockerSwarmClient`, `CommandRunner` (commande système avec délai maximum) |
 | `config` | `AutoscalerProperties` (paramètres vérifiés au démarrage), activation du scheduler, horloge |
 | `controller` | `AutoscalerController` : API REST |
+| `dashboard` | `DashboardService`, `DashboardController`, `PrometheusReader` : données du dashboard web (lecture seule) |
 
 ### Règles de sécurité
 
@@ -97,6 +98,14 @@ résultat est vide et l'AutoScaler reste en `NO ACTION`.
 | `GET` | `/api/scaling` | Dernière décision (lecture seule) |
 | `POST` | `/api/scaling/check` | Lance un cycle immédiatement (respecte seuils, limites et cooldown) |
 | `GET` | `/api/prometheus` | Test de connexion à Prometheus (`503` s'il est injoignable) |
+| `GET` | `/api/scaling/history?limit=50` | Dernières décisions, la plus récente en premier (200 gardées en mémoire) |
+| `GET` | `/api/dashboard/overview` | Dashboard : état de Prometheus et de l'exporteur, CPU actuel (moyen et par réplica), réplicas mesurés, configuration |
+| `GET` | `/api/dashboard/history?range=15m` | Dashboard : historique CPU et réplicas (`15m`, `1h`, `6h`, `24h` ; autre valeur → `400`, Prometheus arrêté → `503`) |
+
+Les routes du dashboard (`dashboard/`) sont en lecture seule : requêtes PromQL fixes écrites
+côté serveur, aucun appel Docker (les réplicas viennent de l'exporteur et du dernier cycle).
+CORS : seule l'origine `dashboard.allowed-origins` (par défaut `http://localhost:5173`) peut
+lire l'API, et uniquement en `GET`.
 
 Exemple de décision :
 
@@ -192,7 +201,7 @@ NO ACTION  : métrique CPU indisponible (Prometheus injoignable ...) – aucun c
 .\mvnw.cmd test
 ```
 
-72 tests. Ils ne lancent aucune commande Docker et n'utilisent pas de Prometheus réel : ils
+97 tests. Ils ne lancent aucune commande Docker et n'utilisent pas de Prometheus réel : ils
 s'appuient sur de faux clients, une horloge manipulable, et la boucle automatique est
 désactivée pendant les tests.
 
@@ -204,3 +213,4 @@ désactivée pendant les tests.
 | AutoScaler | 8085 |
 | Exporteur Docker | 8000 |
 | Prometheus | 9090 |
+| Dashboard web | 5173 |
