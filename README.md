@@ -54,6 +54,7 @@ environ divisé par 2 et ne repasse pas sous 30 %.
 | `swarm/` | Stack Swarm (`docker-stack.yml`), scripts d'initialisation et de déploiement | Membre 2 — Docker Swarm |
 | `monitoring/` | Exporteur Python, configuration Prometheus | Membre 3 — Monitoring et Load Testing |
 | `load-testing/` | Scénarios k6 | Membre 3 |
+| `dashboard/` | Dashboard web React + TypeScript (lecture seule) | Membre 1 — AutoScaler |
 
 Chaque dossier contient son propre README détaillé.
 
@@ -63,6 +64,7 @@ Chaque dossier contient son propre README détaillé.
 |---|---|
 | 8080 | Nginx (service Swarm `autoscalelab_app`) — cible de k6 |
 | 8085 | API de l'AutoScaler |
+| 5173 | Dashboard web (Vite), relaie `/api` vers 8085 |
 | 8000 | Exporteur Docker (`/metrics`) |
 | 9090 | Prometheus |
 | 8082 | cAdvisor (facultatif, non utilisé par l'AutoScaler) |
@@ -116,6 +118,16 @@ k6 run load-testing/ramp-test.js
 
 **6. Observer**
 
+Dashboard web (terminal 4) :
+
+```powershell
+cd dashboard
+npm install   # la première fois
+npm run dev
+```
+
+Puis ouvrir http://localhost:5173 (détails : `dashboard/README.md`). En ligne de commande :
+
 ```powershell
 docker service ls                                   # 1/1 → 2/2 → 3/3 → 2/2 → 1/1
 Invoke-RestMethod http://localhost:8085/api/scaling # dernière décision
@@ -123,16 +135,17 @@ Invoke-RestMethod http://localhost:8085/api/scaling # dernière décision
 
 Ou dans Prometheus : `avg(docker_container_cpu_percent{service="autoscalelab_app"})`.
 
-Arrêt : Ctrl+C dans les terminaux de l'exporteur et de l'AutoScaler.
+Arrêt : Ctrl+C dans les terminaux de l'exporteur, de l'AutoScaler et du dashboard.
 
 ## 6. Tests
 
 | Partie | Commande | Résultat |
 |---|---|---|
-| AutoScaler (JUnit, sans Docker) | `cd autoscaler` puis `.\mvnw.cmd test` | 72 tests, 0 échec |
+| AutoScaler (JUnit, sans Docker) | `cd autoscaler` puis `.\mvnw.cmd test` | 97 tests, 0 échec |
 | Exporteur (unittest, sans Docker) | `python -m unittest discover -s monitoring -v` | 12 tests, 0 échec |
 | Configuration Prometheus | `promtool check config` (voir `monitoring/README.md`) | SUCCESS |
 | Scripts k6 | `k6 inspect load-testing/ramp-test.js` | OK |
+| Dashboard (Vitest + build TypeScript) | `cd dashboard` puis `npm test` et `npm run build` | 8 tests, build OK |
 
 Aucun test automatique n'exécute de commande Docker réelle.
 
