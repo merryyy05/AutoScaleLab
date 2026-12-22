@@ -34,6 +34,32 @@ La stack s'appelle `autoscalelab` et contient le service `app` :
 Docker le nomme donc **`autoscalelab_app`**. C'est ce nom qu'utilisent
 l'exporteur (`monitoring/docker_exporter.py`) et l'AutoScaler.
 
+## Vérifier la stack
+
+```bash
+bash swarm/verify-stack.sh                  # 1/1, code HTTP 200 et page de Nginx
+bash swarm/verify-stack.sh --self-healing   # arrête aussi le réplica : Swarm doit le recréer
+```
+
+## Déploiement continu (CD)
+
+1. **Sur GitHub, automatique** : après la réussite des tests Java, Python et
+   React, le job `deploy-test` déploie la stack dans un Swarm temporaire, puis
+   vérifie Nginx et le self-healing.
+2. **Sur le PC, avec une commande** (Git Bash) :
+
+```bash
+bash swarm/deploy-local.sh           # déploie la branche main
+bash swarm/deploy-local.sh <branche> # ou une autre branche, déjà active
+```
+
+Le script s'arrête sans rien déployer si le commit n'est pas sur GitHub, si son
+CI n'est pas vert, si Docker ne répond pas, ou si le service est en charge
+(k6 en marche, plus d'un réplica, ou CPU au-dessus de 30 %).
+
+Il déploie **uniquement la stack Swarm (Nginx)**. L'exporteur, Prometheus,
+l'AutoScaler et le dashboard se lancent à la main (README principal, section 5).
+
 ## Configuration (`docker-stack.yml`)
 
 | Paramètre | Valeur | Rôle |

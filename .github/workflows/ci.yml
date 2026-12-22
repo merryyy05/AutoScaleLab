@@ -73,3 +73,31 @@ jobs:
 
       - name: Vérifier TypeScript et construire
         run: npm run build
+
+  deploy-test:
+    name: Déploiement test (Swarm temporaire)
+    needs: [java, python, react]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Vérifier la configuration Swarm
+        run: docker stack config -c swarm/docker-stack.yml
+
+      - name: Initialiser le Swarm temporaire
+        run: bash swarm/init-swarm.sh
+
+      - name: Déployer la stack
+        run: bash swarm/deploy-stack.sh
+
+      - name: Vérifier Nginx et le self-healing
+        run: bash swarm/verify-stack.sh --self-healing
+
+      - name: Afficher les informations de diagnostic
+        if: failure()
+        run: |
+          docker service ls
+          docker service ps autoscalelab_app --no-trunc
+          docker service logs autoscalelab_app --tail 50

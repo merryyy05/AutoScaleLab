@@ -147,7 +147,13 @@ Arrêt : Ctrl+C dans les terminaux de l'exporteur, de l'AutoScaler et du dashboa
 | Scripts k6 | `k6 inspect load-testing/ramp-test.js` | OK |
 | Dashboard (Vitest + build TypeScript) | `cd dashboard` puis `npm test` et `npm run build` | 8 tests, build OK |
 
-Aucun test automatique n'exécute de commande Docker réelle.
+Ces tests n'exécutent aucune commande Docker réelle.
+
+**CI/CD** (`.github/workflows/ci.yml`) : GitHub Actions lance les tests Java,
+Python et React sur chaque Pull Request vers `main` et après chaque fusion.
+S'ils réussissent, le job `deploy-test` déploie la stack dans un Swarm
+temporaire et vérifie Nginx et le self-healing. Le déploiement sur le PC se
+fait ensuite avec `bash swarm/deploy-local.sh` (voir `swarm/README.md`).
 
 ## 7. Résultats de la démonstration réelle (6 novembre 2026)
 
