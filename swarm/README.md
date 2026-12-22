@@ -9,7 +9,7 @@ Docker Swarm est utilisé pour :
 - déployer le service ;
 - gérer les réplicas ;
 - effectuer le Scale Out et le Scale In demandés par l'AutoScaler ;
-- maintenir le service disponible (redémarrage en cas d'échec).
+- maintenir le service disponible (un réplica arrêté est recréé automatiquement).
 
 ## Prérequis
 
@@ -42,7 +42,7 @@ l'exporteur (`monitoring/docker_exporter.py`) et l'AutoScaler.
 | Port | `8080` → `80` | Cible des tests k6 : http://localhost:8080 |
 | Réplicas de départ | 1 | Ensuite gérés par l'AutoScaler (1 à 3 pour la démo) |
 | Limite CPU | `1.0` cœur par réplica | 100 % dans `docker stats` = réplica saturé |
-| Redémarrage | `on-failure`, délai 5 s | Disponibilité |
+| Redémarrage | `any`, délai 5 s | Swarm recrée un réplica arrêté, quel que soit son code de sortie |
 | Mise à jour | 1 réplica à la fois, délai 5 s | Mise à jour progressive |
 | Réseau | `autoscalelab-network` (overlay) | Réseau de la stack |
 
