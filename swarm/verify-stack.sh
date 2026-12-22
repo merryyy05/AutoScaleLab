@@ -5,7 +5,8 @@
 set -euo pipefail
 
 SERVICE="autoscalelab_app"
-URL="${APP_URL:-http://localhost:8080}"
+# 127.0.0.1 et non localhost : avant Docker 29.8, Swarm bloque les requêtes IPv6 (::1)
+URL="${APP_URL:-http://127.0.0.1:8080}"
 FILTER="label=com.docker.swarm.service.name=$SERVICE"
 
 # Attend 1/1, aucune mise à jour en cours et une réponse correcte de Nginx.
