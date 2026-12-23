@@ -77,6 +77,39 @@ désactiver la mise en veille pendant la démonstration.
 
 Toutes les commandes partent de la racine du projet.
 
+### Démarrage automatique (recommandé)
+
+Un seul terminal PowerShell suffit (Node.js 20.19 ou plus est aussi nécessaire) :
+
+```powershell
+.\start-demo.ps1                       # démarre tout, vérifie, ouvre le dashboard (environ 1 min)
+k6 run load-testing/ramp-test.js       # la charge, à lancer devant le public
+.\stop-demo.ps1                        # arrête ce que start-demo.ps1 a démarré
+```
+
+Si Windows bloque les scripts : `powershell -ExecutionPolicy Bypass -File .\start-demo.ps1`.
+Pour ne pas ouvrir le navigateur : `.\start-demo.ps1 -NoBrowser`.
+
+`start-demo.ps1` démarre dans l'ordre Docker Desktop, Swarm et Nginx, l'exporteur,
+Prometheus, l'AutoScaler en mode réel (mêmes paramètres qu'à l'étape 4 ci-dessous)
+et le dashboard. Il attend que chaque composant réponde avant de passer au suivant.
+
+| Situation | Comportement |
+|---|---|
+| Composant déjà démarré, bonne configuration | Réutilisé, et `stop-demo.ps1` n'y touche pas |
+| Port occupé par un autre programme, ou AutoScaler en simulation | Arrêt avant tout démarrage, avec le nom du programme |
+| Un composant ne démarre pas | Il est arrêté et la fin de ses logs est affichée ; corriger puis relancer |
+
+`stop-demo.ps1` laisse actifs Docker Desktop et le mode Swarm. Il supprime le
+conteneur `autoscalelab-prometheus-startdemo`, créé par `start-demo.ps1` : les graphiques du dashboard
+repartent de zéro à chaque démonstration (faire les captures avant d'arrêter).
+Attendre le retour à 1 réplica avant d'arrêter (environ 1 min 30 s après la fin
+de k6) : sinon le script indique la commande pour y revenir.
+
+Les logs et la liste des composants démarrés sont dans `.demo\` (ignoré par Git).
+
+### Démarrage manuel, étape par étape
+
 **1. Swarm et application** (Git Bash, une seule fois)
 
 ```bash
